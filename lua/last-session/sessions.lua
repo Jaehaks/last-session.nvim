@@ -10,7 +10,31 @@ if isWin == 1 then
 	sep1, sep2 = '/', '\\'
 end
 
--- loaded data
+---@class LastSession.BufferData
+---@field bufnr number buffer number, updated to the new one when session is loaded
+---@field lnum number last cursor line
+---@field path string absolute file path with unified separator
+
+---@class LastSession.CursorData
+---@field line number cursor line (1-based)
+---@field col number cursor column (0-based)
+
+---@class LastSession.WindowData
+---@field winid number window id when session is saved
+---@field winnum number window number, used to find the window when session is loaded
+---@field bufnr number buffer number when session is saved
+---@field bufidx number|nil index in LastSession.SessionData.buffers
+---@field focused number 1 if the window was focused, otherwise 0
+---@field cursor LastSession.CursorData
+---@field topline number first visible line of the window
+
+---@class LastSession.SessionData
+---@field buffers LastSession.BufferData[] opened buffer data
+---@field windows LastSession.WindowData[] window data
+---@field layout table result of vim.fn.winlayout()
+
+-- loaded data, empty table until session is loaded
+---@type LastSession.SessionData|{}
 local loaded_session_data = {}
 
 -- Save current opened buffer list
@@ -48,7 +72,9 @@ M.save_session = function()
 		layout = vim.fn.winlayout()                      -- row/col Hierarchy
 	}
 
-	---
+	-- Find file data of the loaded session by file path
+	---@param filepath string absolute file path with unified separator
+	---@return LastSession.BufferData? file_data matched item, nil if session isn't loaded or there is no match
 	local function get_filedata(filepath)
 		if not loaded_session_data.buffers then
 			return nil
