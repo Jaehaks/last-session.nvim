@@ -18,7 +18,7 @@ M.save_session = function()
 	local options = config.get_config()
 
 	-- check session_file is existed and make it if not
-	local session_dir = vim.fn.fnamemodify(options.path, ':h')
+	local session_dir = vim.fs.dirname(options.path)
 	local session_file = options.path
 	utils.check_dir(session_dir)
 
@@ -48,6 +48,7 @@ M.save_session = function()
 		layout = vim.fn.winlayout()                      -- row/col Hierarchy
 	}
 
+	---
 	local function get_filedata(filepath)
 		if not loaded_session_data.buffers then
 			return nil
@@ -86,6 +87,7 @@ M.save_session = function()
 		local curosr = vim.api.nvim_win_get_cursor(winid)
 		local topline = vim.fn.line('w0', winid)
 		local bufidx = utils.get_bufidx(bufnr, session_data.buffers)
+		local is_float = vim.api.nvim_win_get_config(winid).relative ~= ''
 		local win_data = {
 			winid = winid,
 			winnum = winnum,
@@ -99,21 +101,18 @@ M.save_session = function()
 			topline = topline,
 		}
 
-		-- check win_data is valid. Sometimes nvim_list_wins() includes invisible [SCRATCH] buffer
-		local file_path = utils.filter_ignored(bufnr)
-		if not file_path or #file_path > 0 then
+		-- check win_data is valid.
+		-- Sometimes nvim_list_wins() includes invisible [SCRATCH] buffer and floating window
+		if bufidx and not is_float then
 			table.insert(session_data.windows, win_data)
-		end
-
-		if win_data.focused == 1 then
-			has_focused = true
+			if win_data.focused == 1 then
+				has_focused = true
+			end
 		end
 	end
 
-
-
 	-- if there is no focused file, first file is focused
-	if not has_focused and #session_data > 0 then
+	if not has_focused and #session_data.windows > 0 then
 		session_data.windows[1].focused = 1
 	end
 

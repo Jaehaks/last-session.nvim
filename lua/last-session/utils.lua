@@ -15,8 +15,14 @@ M.filter_ignored = function(bufnr)
 	local options = config.get_config()
 	local file_path = vim.api.nvim_buf_get_name(bufnr) -- get absolute path
 	local file_type = vim.api.nvim_get_option_value('filetype', { buf = bufnr }) -- get filetype
+	local buf_type = vim.api.nvim_get_option_value('buftype', { buf = bufnr })
 
 	if not options then return nil end
+
+	-- If buffer is not normal buffer(terminal, help, nofile ...)
+	if buf_type ~= '' then
+		return "" -- terminal cannot delete without 'force' using nvim_buf_delete()
+	end
 
 	-- Remove unloaded / unlisted buffer
 	if not (vim.api.nvim_buf_is_loaded(bufnr) or vim.api.nvim_get_option_value('buflisted', {buf = bufnr})) then -- check the buffer is opened
